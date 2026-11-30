@@ -6,10 +6,29 @@ services:
       POSTGRES_DB: catalog
       POSTGRES_USER: catalog
       POSTGRES_PASSWORD: catalog
-    ports:
-      - "5432:5432"
     volumes:
       - catalog-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalog -d catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    container_name: catalog-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/catalog
+      SPRING_DATASOURCE_USERNAME: catalog
+      SPRING_DATASOURCE_PASSWORD: catalog
+      JWT_SECRET: ${JWT_SECRET:-docker-dev-secret-key-change-me-0123456789abcdef}
+    ports:
+      - "8080:8080"
 
 volumes:
   catalog-data:
